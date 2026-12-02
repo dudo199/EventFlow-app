@@ -146,6 +146,7 @@ input,select,textarea{background:#14171A;color:var(--tx);border-color:var(--ln)}
 .phs button.lv{border-color:color-mix(in srgb,var(--live) 50%,var(--ln))}.phs button.lv b{color:var(--live)}
 .phc{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:5px;background:var(--ln)}.phc.p1{background:color-mix(in srgb,var(--live) 22%,transparent);color:var(--live)}.phc.p2{background:color-mix(in srgb,var(--pri) 18%,transparent);color:var(--pri)}
 .jnav{display:flex;align-items:center;gap:6px}.jnav button{width:38px;height:38px;padding:0;font-size:20px;border-radius:12px}.jnav button[disabled]{opacity:.3}.jnav .mu{font-family:var(--mono);font-size:12px;min-width:52px;text-align:center}
+.il{margin:8px 0 0}.il .ilb{display:flex;gap:4px;margin-top:8px}.il .ilb i{flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--pri) var(--p),var(--ln) var(--p))}.il .pg{height:4px;border-radius:2px;background:var(--ln);overflow:hidden}.il .pg i{display:block;height:4px;border-radius:2px}
 </style></head><body><div id="wel"><div class="wc" onclick="welHide()"><div class="wl"></div><div class="wm">EventFlow</div><div class="wg" id="welg"></div><div class="wh">Tap to continue</div></div></div><main id="app"></main><script>(function(){var K="evtlast",W=5*60000,e=document.getElementById("wel"),t;
 function now(){return Date.now()}function last(){try{return +localStorage.getItem(K)||0}catch(x){return 0}}function stamp(){try{localStorage.setItem(K,now())}catch(x){}}
 function greet(){var h=new Date().getHours();document.getElementById("welg").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+" \u2014 let's get your jobs sorted"}
@@ -873,7 +874,7 @@ function prepReset(id){const j=J(id);delete j.prepHide;delete j.prepTxt;delete j
 function prepTog(id,k){const j=J(id);j.prep=j.prep||{};j.prep[k]=!j.prep[k];const it=prepItems(j).find(x=>x[0]==k);if(it&&it[2]!='g')pUse(j,it[1],j.prep[k]);render()}
 const dueList=()=>{const t=today(),tm=hd(1),out=[];S.jobs.filter(j=>counts(j)).forEach(j=>{
 (j.sched||[]).forEach(x=>{if(!x.inv&&!x.recv&&!j.friend){const ms=x.ms&&(j.ms||[]).find(y=>y.id==x.ms);if(ms?ms.done:(x.due&&x.due<=t)||(!x.ms&&!x.due&&stgIx(j)>=2&&(j.sched||[]).indexOf(x)==0))out.push({w:0.6,k:'stinv',j,x,ms})}});
-if(isInst(j)){if(!isUp(j))return;if(j.date<=hd(7))out.push({w:-0.8,k:'inst',j});return}
+if(isInst(j))return;
 const B=isBk(j),sd=j.sDate||(B?j.date:'');
 if(!j.supDone){if(sd==t)out.push({w:0,k:'setup',j,when:'today',time:j.sTime||(B?j.time:'')});else if(sd==tm)out.push({w:1,k:'setup',j,when:'tomorrow',time:j.sTime||(B?j.time:'')});}
 const live=!['Delivered','Invoiced','Paid'].includes(j.status);
@@ -1666,8 +1667,12 @@ ${x.chips&&!x.done?`<span class="pl2" style="margin-top:6px">${x.chips.map(([f,l
 ${x.link&&!x.done?`<a href="#" style="display:inline-block;margin-top:4px;font-size:13px;color:var(--pri)" onclick="event.preventDefault();${x.link[1]}">${x.link[0]} ›</a>`:''}</span></div>`}).join('');
 return`<div class="jr"><div class="jts">${[0,1,2].map(tab).join('')}</div>
 <div class="mu" style="font-size:13px;margin:8px 2px 2px">${J0.ph==3?'<span style="color:var(--ok)">✓ All done</span>':J0.live?'<span style="color:var(--live)">● Live now</span>'+(J0.next&&J0.next.k!='ops'?' · next after the show: '+J0.next.l:''):'Next: <b style="color:var(--tx)">'+J0.next.l+'</b>'}</div>${rows}</div>`}
-function phaseStrip(){const L=S.jobs.filter(j=>j.status!='Meeting'||isUp(j)),c=[0,0,0];L.forEach(j=>{const p=jrPh(j);if(p<3)c[p]++});
-return`<div class="phs">${PHN.map((n,i)=>`<button onclick="V.jv='phase';V.hd=V.hd||{};[0,1,2,3].forEach(k=>V.hd['phase'+k]=k!=${i});go('jobs')" class="${i==1&&c[1]?'lv':''}"><span class="mu">${n}</span><b>${c[i]}</b><span class="mu" style="font-size:11px">${['getting ready','live now','to finish'][i]}</span></button>`).join('')}</div>`}
+function phaseStrip(){const L=S.jobs.filter(j=>!isInst(j)&&(j.status!='Meeting'||isUp(j))),c=[0,0,0];L.forEach(j=>{const p=jrPh(j);if(p<3)c[p]++});
+return`<div class="phs">${PHN.map((n,i)=>`<button onclick="V.jv='phase';V.hd=V.hd||{};[0,1,2,3].forEach(k=>V.hd['phase'+k]=k!=${i});go('jobs')" class="${i==1&&c[1]?'lv':''}"><span class="mu">${n}</span><b>${c[i]}</b><span class="mu" style="font-size:11px">${['getting ready','live now','to finish'][i]}</span></button>`).join('')}</div>${instLine()}`}
+function instLine(){const L=S.jobs.filter(j=>isInst(j)&&isUp(j)).sort((a,b)=>a.date<b.date?-1:1);if(!L.length)return'';const op=!!V.instOpen,late=L.filter(j=>msLate(j).length||((j.sched||[])[0]&&!(j.sched[0].recv)&&j.date<=today())).length;
+return`<div class="card grp il"><div class="li tap" onclick="V.instOpen=!V.instOpen;render()"><div class="row"><span><span class="phc p2" style="margin-right:6px">Installs</span><b>${L.length} in progress</b>${late?` <span style="color:var(--bad);font-size:13px">· ${late} need${late==1?'s':''} attention</span>`:''}</span><span class="mu">${op?'⌄':'›'}</span></div>${op?'':`<div class="ilb">${L.map(j=>`<i style="--p:${msProg(j)}%"></i>`).join('')}</div>`}</div>
+${op?L.map(j=>{const pc=msProg(j),nx=msNext(j),lt=msLate(j),dep=(j.sched||[])[0],noDep=dep&&!dep.recv&&j.date<=today(),st=j.date<=today();
+return`<div class="li tap" onclick="go('jobs',${j.id})"><div class="row"><b>${esc(jt(j))}</b><span class="mu" style="font-family:var(--mono);font-size:12px">${st?pc+'%':'starts '+fd(j.date)}</span></div><div class="pg" style="margin:6px 0 4px"><i style="width:${pc}%;background:${lt.length?'var(--wa)':'var(--pri)'}"></i></div><div class="mu" style="font-size:13px">${[(j.ms||[]).length?(nx?(lt.length?'<span style="color:var(--bad)">'+lt.length+' overdue</span> · ':'')+'Next: '+esc(nx.name)+(nx.due?' · '+fd(nx.due):''):'All milestones done'):'No milestones yet',noDep?'<span style="color:var(--bad)">'+esc(dep.label)+' not received</span>':'',j.endDate?'finish '+fd(j.endDate):''].filter(Boolean).join(' · ')}</div></div>`}).join(''):''}</div>`}
 
 // Step to the previous / next job in the same order as the Jobs list (and keep the editor open when stepping from it)
 function jobStep(d,edit){const sq=jobSeq(),q=sq.indexOf(V.job!=null?V.job:-1),n=sq[q+d];if(n==null)return;V.jph&&delete V.jph[n];go('jobs',n);if(edit){V.pop={k:'jedit',id:n};render()}else window.scrollTo(0,0)}
