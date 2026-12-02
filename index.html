@@ -246,12 +246,12 @@ const isUp=j=>j.status=='Meeting'||(isInst(j)?!(j.finDate||stgIx(j)>=3):jobEnd(j
 const rptDate=j=>isInst(j)&&j.finDate?j.finDate:j.date;
 const isLive=j=>{if(!isUp(j)||j.status=='Meeting')return false;if(isInst(j))return j.date<=today();const st=new Date(j.date+'T'+(j.time||'00:00')+':00');return st<=new Date()};
 function jobOrder(){return[...S.jobs].sort((a,b)=>{const ua=isUp(a),ub=isUp(b);if(ua!=ub)return ua?-1:1;return ua?(a.date<b.date?-1:a.date>b.date?1:0):(a.date<b.date?1:a.date>b.date?-1:0)})}
-const JV=[['phase','Before / during / after'],['list','Upcoming / completed'],['stage','By stage'],['month','By month'],['client','By client'],['cat','By type'],['table','Table']];
+const JV=[['phase','Pre / during / post'],['list','Upcoming / completed'],['stage','By stage'],['month','By month'],['client','By client'],['cat','By type'],['table','Table']];
 const STG=[['Meeting','Meeting'],['Quoted','Quoting'],['Confirmed','Accepted'],['Delivered','Delivered'],['Invoiced','Invoiced'],['Paid','Paid']],stgIx=j=>Math.max(0,STG.findIndex(x=>x[0]==j.status)),stgName=j=>(STG[stgIx(j)]||STG[0])[1];
 function jobCard(j){const c=calc(j),up=isUp(j);return`<div class="sw"><div class="swa"><button onclick="dupJob(${j.id})">Duplicate</button><button class="d" onclick="askDel('job',${j.id})">Delete</button></div><div class="card" onclick="swTap(${j.id})"><div class="row"><span><b>${esc(jt(j))}</b><div class="mu">${j.event?esc(j.client)+' · ':''}${cn(j)}${j.status=='Paid'&&j.pDate&&!j.friend?' · paid '+fd(j.pDate):''}</div>${(()=>{if(isInst(j))return'';const R=jrn(j);return R.ph==3?'':`<div class="mu" style="font-size:12px;margin-top:1px"><span class="phc p${R.ph}">${PHN[R.ph]}</span> ${R.live?'live now':'next: '+R.next.l.toLowerCase()}</div>`})()}</span>${j.friend?'<span class="chip">Friendly</span>':up?'<span class="chip">Upcoming</span>':`<span class="chip ${c.v[1]}">${c.v[0]}</span>`}</div><div class="row mu"><span>${fd(j.date)}${j.time?' '+j.time:''}${j.loc?' · '+esc(j.loc):''} · ${j.status}${j.estNo||(j.invNo&&!j.friend)?' · '+[j.estNo,j.friend?'':j.invNo].filter(Boolean).map(esc).join(' / '):''}</span><span>${j.friend||up?'':m(c.p)+' profit'}</span></div></div></div>`}
 function jobGroups(){V.jv=V.jv||'phase';const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],all=jobOrder().filter(j=>qm(jt(j),j.client,j.event,j.loc,fd(j.date),j.date,stgName(j),cn(j),j.estNo,j.invNo,j.docs&&j.docs.invoice&&j.docs.invoice.no,j.docs&&j.docs.quote&&j.docs.quote.no,j.friend?'friendly':'',isBk(j)?'booking':''));let groups=[];
 const add=(key,title,j)=>{let g=groups.find(x=>x.key==key);if(!g)groups.push(g={key,title,jobs:[]});g.jobs.push(j)};
-if(V.jv=='phase'){const T=['Before · getting ready','During · live now','After · to finish','Done'];[...all].sort((a,b)=>a.date<b.date?-1:1).forEach(j=>{const p=jrPh(j);add(String(p),T[p],j)});groups.sort((a,b)=>+a.key-+b.key);const d=groups.find(g=>g.key=='3');if(d)d.jobs.reverse();groups.forEach(g=>{g.key=g.key});groups=groups.map(g=>({...g,key:g.key}))}
+if(V.jv=='phase'){const T=['Pre · getting ready','During · live now','Post · to finish','Done'];[...all].sort((a,b)=>a.date<b.date?-1:1).forEach(j=>{const p=jrPh(j);add(String(p),T[p],j)});groups.sort((a,b)=>+a.key-+b.key);const d=groups.find(g=>g.key=='3');if(d)d.jobs.reverse();groups.forEach(g=>{g.key=g.key});groups=groups.map(g=>({...g,key:g.key}))}
 else if(V.jv=='list')all.forEach(j=>add(String(isUp(j)),isUp(j)?'Upcoming':'Completed',j));
 else if(V.jv=='month'){[...all].sort((a,b)=>a.date<b.date?1:-1).forEach(j=>add(j.date.slice(0,7),mn[+j.date.slice(5,7)-1]+' '+j.date.slice(0,4),j))}
 else if(V.jv=='client'){[...all].sort((a,b)=>a.date<b.date?1:-1).forEach(j=>add('c'+j.client,j.client,j));groups.sort((a,b)=>a.title.localeCompare(b.title))}
@@ -261,7 +261,7 @@ if(V.jv=='table'){const ts=V.ts||'date';return[{key:'t',title:'',jobs:[...all].s
 const jobSeq=()=>{const g=jobGroups(),ids=g.flatMap(x=>x.jobs.map(j=>j.id));return ids};
 function jobsView(){V.hd=V.hd||{};V.jv=V.jv||'phase';const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],all=jobOrder().filter(j=>qm(jt(j),j.client,j.event,j.loc,fd(j.date),j.date,stgName(j),cn(j),j.estNo,j.invNo,j.docs&&j.docs.invoice&&j.docs.invoice.no,j.docs&&j.docs.quote&&j.docs.quote.no,j.friend?'friendly':'',isBk(j)?'booking':''));let groups=[];
 const add=(key,title,j)=>{let g=groups.find(x=>x.key==key);if(!g)groups.push(g={key,title,jobs:[]});g.jobs.push(j)};
-if(V.jv=='phase'){const T=['Before · getting ready','During · live now','After · to finish','Done'];[...all].sort((a,b)=>a.date<b.date?-1:1).forEach(j=>{const p=jrPh(j);add(String(p),T[p],j)});groups.sort((a,b)=>+a.key-+b.key);const d=groups.find(g=>g.key=='3');if(d)d.jobs.reverse();groups.forEach(g=>{g.key=g.key});groups=groups.map(g=>({...g,key:g.key}))}
+if(V.jv=='phase'){const T=['Pre · getting ready','During · live now','Post · to finish','Done'];[...all].sort((a,b)=>a.date<b.date?-1:1).forEach(j=>{const p=jrPh(j);add(String(p),T[p],j)});groups.sort((a,b)=>+a.key-+b.key);const d=groups.find(g=>g.key=='3');if(d)d.jobs.reverse();groups.forEach(g=>{g.key=g.key});groups=groups.map(g=>({...g,key:g.key}))}
 else if(V.jv=='list')all.forEach(j=>add(String(isUp(j)),isUp(j)?'Upcoming':'Completed',j));
 else if(V.jv=='month'){[...all].sort((a,b)=>a.date<b.date?1:-1).forEach(j=>add(j.date.slice(0,7),mn[+j.date.slice(5,7)-1]+' '+j.date.slice(0,4),j))}
 else if(V.jv=='client'){[...all].sort((a,b)=>a.date<b.date?1:-1).forEach(j=>add('c'+j.client,j.client,j));groups.sort((a,b)=>a.title.localeCompare(b.title))}
@@ -1623,7 +1623,7 @@ document.addEventListener('touchend',dlEnd,{capture:true});document.addEventList
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-dl]'))e.preventDefault()});
 
 // ==== Job journey: BEFORE (meeting → quote → loaded → delivery → setup) · DURING (operations) · AFTER (set-down → returned → invoiced → paid) ====
-const PHN=['Before','During','After'];
+const PHN=['Pre','During','Post'];
 function jrn(j){const B=isBk(j),F=j.friend,si=stgIx(j),now=new Date(),ended=jobEnd(j)<now||!!j.opsDone,live=isLive(j)&&!j.opsDone;
 const outL=(j.lines||[]).filter(l=>isOut(l)),outLeft=outL.filter(l=>!l.ret).length;
 const sd=!!j.sdDone,ret=!!j.retDone&&!outLeft,su=!!j.supDone,dl=!!j.dlvDone||su||sd,ld=!!j.ldDone||dl;
