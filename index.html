@@ -147,6 +147,7 @@ input,select,textarea{background:#14171A;color:var(--tx);border-color:var(--ln)}
 .phc{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:5px;background:var(--ln)}.phc.p1{background:color-mix(in srgb,var(--live) 22%,transparent);color:var(--live)}.phc.p2{background:color-mix(in srgb,var(--pri) 18%,transparent);color:var(--pri)}
 .jnav{display:flex;align-items:center;gap:6px}.jnav button{width:38px;height:38px;padding:0;font-size:20px;border-radius:12px}.jnav button[disabled]{opacity:.3}.jnav .mu{font-family:var(--mono);font-size:12px;min-width:52px;text-align:center}
 .il{margin:8px 0 0}.il .ilb{display:flex;gap:4px;margin-top:8px}.il .ilb i{flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--pri) var(--p),var(--ln) var(--p))}.il .pg{height:4px;border-radius:2px;background:var(--ln);overflow:hidden}.il .pg i{display:block;height:4px;border-radius:2px}
+.ses{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px 6px;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--ln)}.ses input{padding:7px 8px;font-size:15px;min-width:0}.ses input[type=date]{grid-column:1/4;grid-row:1}.ses .x{grid-column:4;grid-row:1}
 </style></head><body><div id="wel"><div class="wc" onclick="welHide()"><div class="wl"></div><div class="wm">EventFlow</div><div class="wg" id="welg"></div><div class="wh">Tap to continue</div></div></div><main id="app"></main><script>(function(){var K="evtlast",W=5*60000,e=document.getElementById("wel"),t;
 function now(){return Date.now()}function last(){try{return +localStorage.getItem(K)||0}catch(x){return 0}}function stamp(){try{localStorage.setItem(K,now())}catch(x){}}
 function greet(){var h=new Date().getHours();document.getElementById("welg").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+" \u2014 let's get your jobs sorted"}
@@ -400,7 +401,9 @@ const asg=t.assign.map((a,i)=>{const ed=V.ea===t.id+':'+i;
 if(!ed)return`<div class="row" style="margin-top:8px;cursor:pointer" onclick="V.ea='${t.id}:${i}';render()"><span>${esc(C(a.c).name)} <span class="mu">· ${roleTxt(a)}</span></span><span style="white-space:nowrap">${m(payOf(a))} <button class="x" title="Remove" onclick="event.stopPropagation();delAssign(${j.id},${t.id},${i})">✕</button></span></div>`;
 const nm={rig:'Rigging',op:'Operating',fix:'Fixed amount'},roles=['rig','op','fix'].filter(r=>r==a.role||r=='fix'||(r=='rig'?cRig(C(a.c)):cOp(C(a.c))));
 return`<div style="margin-top:8px;padding:8px;border:1px solid var(--ln);border-radius:10px"><div class="row"><b>${esc(C(a.c).name)}</b><span style="white-space:nowrap"><span id="ap${t.id}-${i}">${m(payOf(a))}</span> <button class="x" onclick="V.ea=null;render()">OK</button></span></div>
-<div class="f" style="grid-template-columns:1fr 1fr"><div><label>Role</label><select onchange="setAssign(${j.id},${t.id},${i},'role',this.value)">${roles.map(r=>`<option value="${r}" ${r==a.role?'selected':''}>${nm[r]}</option>`).join('')}</select></div><div><label>${a.role=='fix'?'Amount (€)':'Hours'}</label><input type="number" step="any" inputmode="decimal" value="${a.role=='fix'?(a.amt||0):a.h}" onchange="setAssign(${j.id},${t.id},${i},'val',this.value)"></div></div></div>`}).join('');
+<div class="f" style="grid-template-columns:1fr 1fr"><div><label>Role</label><select onchange="setAssign(${j.id},${t.id},${i},'role',this.value)">${roles.map(r=>`<option value="${r}" ${r==a.role?'selected':''}>${nm[r]}</option>`).join('')}</select></div><div><label>${a.role=='fix'?'Amount (€)':(a.ses||[]).length?'Hours (from times)':'Hours'}</label><input type="number" step="any" inputmode="decimal" id="ah${t.id}-${i}" value="${a.role=='fix'?(a.amt||0):a.h}" ${a.role!='fix'&&(a.ses||[]).length?'readonly style="opacity:.7"':''} onchange="setAssign(${j.id},${t.id},${i},'val',this.value)"></div></div>
+${a.role=='fix'?'':`<div style="margin-top:8px">${(a.ses||[]).map((x,k)=>`<div class="ses"><input type="date" value="${x.d||''}" onchange="asSet(${j.id},${t.id},${i},${k},'d',this.value)"><input type="time" value="${x.s||''}" onchange="asSet(${j.id},${t.id},${i},${k},'s',this.value)"><span class="mu">–</span><input type="time" value="${x.e||''}" onchange="asSet(${j.id},${t.id},${i},${k},'e',this.value)"><button class="x" aria-label="Remove time" onclick="asDel(${j.id},${t.id},${i},${k})">✕</button></div>`).join('')}
+<a href="#" style="font-size:13px;color:var(--pri)" onclick="event.preventDefault();asAdd(${j.id},${t.id},${i})">+ ${(a.ses||[]).length?'Add another day':'Log date and times instead of hours'}</a>${(a.ses||[]).length?`<div class="mu" style="font-size:12px;margin-top:2px">Hours are worked out from the times. Past midnight is fine (22:00–04:00 = 6 h).</div>`:''}</div>`}</div>`}).join('');
 return`<div class="f"><div><label>Task</label><select id="tn${t.id}" class="${t.name?'':'ph'}" onchange="pickTT(${j.id},${t.id},this.value)"><option value="">Choose a task…</option>${(S.taskTypes||[]).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}" ${x.name==t.name?'selected':''}>${esc(x.name)}</option>`).join('')}${t.name&&!(S.taskTypes||[]).some(x=>x.name==t.name)?`<option value="cur" selected>${esc(t.name)}</option>`:''}<option value="__new">+ New task type…</option></select></div>
 <div><label>Charged to client (€)</label><input type="number" value="${t.price}" onchange="setTaskQ(${j.id},${t.id},'price',this.value)"></div></div>
 <h2>Crew on this task</h2>${asg||'<div class="mu">Nobody assigned yet</div>'}
@@ -786,9 +789,9 @@ function saveOut(){const o=V.pop,l=J(o.j).lines[o.i];l.out=true;l.ocost=+oc.valu
 const pad=n=>String(n).padStart(2,'0');
 const ld=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
-function dayInfo(date){const js=S.jobs.filter(j=>j.date==date||(isInst(j)&&j.date<date&&date<=(j.finDate||j.endDate||j.date)&&dBetween(j.date,j.finDate||j.endDate||j.date)<=120)),setup=S.jobs.filter(j=>j.sDate&&j.sDate<j.date&&j.sDate<=date&&date<j.date&&dBetween(j.sDate,j.date)<=14),sd=S.jobs.filter(j=>!isBk(j)&&j.sdDate&&j.sdDate>j.date&&j.date<date&&date<=j.sdDate&&dBetween(j.date,j.sdDate)<=14),gear={},crew={};
-[...js,...setup,...sd].forEach(j=>{j.lines.forEach(l=>{const g=gear[l.g]=gear[l.g]||{own:0,out:0};g[isOut(l)?'out':'own']+=l.q})});
-js.forEach(j=>{j.tasks.forEach(t=>t.assign.forEach(a=>{const c=crew[a.c]=crew[a.c]||{h:0,items:[]};if(a.role!='fix')c.h+=a.h;c.items.push({j,t,a})}))});
+function dayInfo(date){const js=S.jobs.filter(j=>isInst(j)?!!instKey(j,date):j.date==date),setup=S.jobs.filter(j=>j.sDate&&j.sDate<j.date&&j.sDate<=date&&date<j.date&&dBetween(j.sDate,j.date)<=14),sd=S.jobs.filter(j=>!isBk(j)&&j.sdDate&&j.sdDate>j.date&&j.date<date&&date<=j.sdDate&&dBetween(j.date,j.sdDate)<=14),gear={},crew={};
+[...js.filter(j=>!isInst(j)),...setup,...sd].forEach(j=>{j.lines.forEach(l=>{const g=gear[l.g]=gear[l.g]||{own:0,out:0};g[isOut(l)?'out':'own']+=l.q})});
+js.filter(j=>!isInst(j)).forEach(j=>{j.tasks.forEach(t=>t.assign.forEach(a=>{const c=crew[a.c]=crew[a.c]||{h:0,items:[]};if(a.role!='fix')c.h+=a.h;c.items.push({j,t,a})}))});
 let units=0,clash=false;Object.entries(gear).forEach(([k,v])=>{units+=v.own+v.out;if(v.own>gUse(G(k)))clash=true});
 return{js,setup,sd,gear,crew,units,clash,ppl:Object.keys(crew).length}}
 // Set-down: its own date/time (j.sdDate/j.sdTime; default = when the event ends) and crew on a set-down task.
@@ -896,13 +899,14 @@ ev.push(`BEGIN:VEVENT\nUID:evt-${j.id}-setdown@eventflow\nDTSTAMP:${stamp}\nDTST
 return 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//EventFlow//EN\nCALSCALE:GREGORIAN\n'+ev.join('\n')+'\nEND:VCALENDAR\n'}
 function icsShare(id){const j=J(id),f=new File([icsFor(j).replace(/\n/g,'\r\n')],(jt(j).replace(/[^\w]+/g,'-')||'job')+'.ics',{type:'text/calendar'});
 if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:jt(j)}).catch(()=>{});else docDl(f)}
-const roleTxt=a=>a.role=='fix'?'fixed '+m(a.amt||0):(a.role=='op'?'operating ':'rigging ')+a.h+'h';
+const roleTxt=a=>a.role=='fix'?'fixed '+m(a.amt||0):(a.role=='op'?'operating ':'rigging ')+(+a.h||0)+'h'+((a.ses||[]).length?' · '+a.ses.map(x=>(x.d?fd(x.d).slice(0,5)+' ':'')+(x.s||'?')+'–'+(x.e||'?')).join(', '):'');
 function dayPanel(date){const I=dayInfo(date);V.dx=V.dx||{};const key=date;
 const nice=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const sect=(j,k,setup)=>{const isO=V.dx[key]==j.id+':'+k;
 const eq=()=>{const by={};j.lines.forEach(l=>{const g=by[l.g]=by[l.g]||{q:0,out:0};g.q+=l.q;if(isOut(l))g.out+=l.q});const ks=Object.keys(by);if(!ks.length)return'<div class="mu">No equipment on this job</div>';
 return ks.map(id=>{const g=G(id),v=I.gear[id]||{own:0,out:0},o=g.own==='out',over=!o&&v.own>gUse(g);return`<div class="row" style="padding:5px 0"><span style="display:flex;align-items:center;min-width:0"><i class="td6" style="background:${tcol(g)}"></i><span>${by[id].q} × ${esc(g.name)} ${gChip(g)}</span></span><span class="mu" style="white-space:nowrap;${over?'color:var(--bad)':''}">${o||by[id].out?'outsourced':v.own+' of '+gUse(g)+' in use today'+(over?' · over by '+(v.own-g.qty):'')}</span></div>`}).join('')};
 const cr=()=>{const rows=[];(j.tasks||[]).forEach(t=>t.assign.forEach(a=>{const v=I.crew[a.c],js=v?[...new Map(v.items.map(x=>[x.j.id,x.j])).values()]:[j],nj=js.length,cl=nj>1&&!isRigA(t,a)?opClash(a.c,js):{sure:false,unk:false};rows.push(`<div class="row" style="padding:5px 0"><span>${esc(C(a.c).name)}<span class="mu"> · ${esc(t.name||'task')} · ${roleTxt(a)}</span></span>${cl.sure?`<span class="mu" style="color:var(--bad);white-space:nowrap">operating 2 events at once</span>`:cl.unk?`<span class="mu" style="color:var(--wa);white-space:nowrap">${nj} jobs · check times</span>`:nj>1?`<span class="mu" style="white-space:nowrap">${nj} jobs today</span>`:''}</div>`)}));return rows.join('')||'<div class="mu">No crew assigned</div>'};
+if(isInst(j)){const K=instKey(j,date);return`<div class="li tap" onclick="go('jobs',${j.id})"><div class="row"><b>${esc(jt(j))}</b><span class="chip" style="background:color-mix(in srgb,var(--pri) 16%,transparent);color:var(--pri)">Install</span></div><div class="mu">${K}${isUp(j)?' · '+msProg(j)+'% done':''}</div></div>`}
 return`<div class="li"><div class="row" style="cursor:pointer" onclick="go('jobs',${j.id})"><b>${esc(jt(j))}</b><span class="chip">${setup?'Setup'+(j.sDate==date&&j.sTime?' '+j.sTime:''):j.friend?'Friendly':j.status}</span></div><div class="mu">${setup?'Equipment out for the event on '+dNice(j.date):[j.event?esc(j.client):'',j.time?j.time+(j.tEnd?'–'+j.tEnd:''):'',j.loc?esc(j.loc):''].filter(Boolean).join(' · ')||cn(j)}</div>
 <div class="ev"><button class="${V.dx[key]==j.id+':eq'?'on':''}" onclick="dxTog('${key}','${j.id}:eq')">Equipment · ${j.lines.reduce((a,l)=>a+l.q,0)}</button>${setup?'':`<button class="${V.dx[key]==j.id+':cr'?'on':''}" onclick="dxTog('${key}','${j.id}:cr')">Crew · ${new Set((j.tasks||[]).flatMap(t=>t.assign.map(a=>a.c))).size}</button>`}</div>
 ${isO?`<div style="margin-top:6px;border-top:1px solid var(--ln);padding-top:4px">${k=='eq'?eq():cr()}</div>`:''}</div>`};
@@ -1601,7 +1605,7 @@ function preptView(){const T=prepT();return`<h1>Checklists</h1><div class="mu" s
 +`<div style="text-align:center;margin-top:14px"><button style="font-size:12px;opacity:.6;border:0;background:none;color:var(--tx)" onclick="askDel('ptreset')">Reset all lists to the suggested defaults</button></div>`}
 
 // Re-render after the focused date picker closes (re-rendering under an open iOS picker freezes the screen).
-function renderSoon(){const a=document.activeElement;if(a&&a.type=='date'){if(!a._rs){a._rs=1;a.addEventListener('blur',()=>setTimeout(render,0),{once:true})}return}render()}
+function renderSoon(){const a=document.activeElement;if(a&&(a.type=='date'||a.type=='time')){if(!a._rs){a._rs=1;a.addEventListener('blur',()=>setTimeout(render,0),{once:true})}return}render()}
 // ==== Inline text edit (tap the text) ====
 function ied(t,j,id){if(SW.moved){SW.moved=false;return}if(SW.open){closeSw();return}kbdPrime();V.ied={t,j,id};V.qaf='ied';render();setTimeout(()=>{const e=document.getElementById('ied');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}},30)}
 function iedSave(v){const o=V.ied;if(!o)return;V.ied=null;v=String(v||'').trim();if(o.t=='ms'){if(v)msSet(o.j,o.id,'name',v);else render()}else if(o.t=='prep'){if(v)prepRen(o.j,o.id,v);else render()}}
@@ -1676,6 +1680,20 @@ return`<div class="li tap" onclick="go('jobs',${j.id})"><div class="row"><b>${es
 
 // Step to the previous / next job in the same order as the Jobs list (and keep the editor open when stepping from it)
 function jobStep(d,edit){const sq=jobSeq(),q=sq.indexOf(V.job!=null?V.job:-1),n=sq[q+d];if(n==null)return;V.jph&&delete V.jph[n];go('jobs',n);if(edit){V.pop={k:'jedit',id:n};render()}else window.scrollTo(0,0)}
+
+// ==== Crew time: log date + start/end per day (hours worked out), or just type the hours ====
+const sesH=x=>{if(!x.s||!x.e)return 0;const[a,b]=x.s.split(':').map(Number),[c,d]=x.e.split(':').map(Number);let mn=(c*60+d)-(a*60+b);if(mn<=0)mn+=1440;return Math.round(mn/15)/4};
+function asCalc(jid,tid,i){const t=J(jid).tasks.find(x=>x.id==tid),a=t.assign[i];if((a.ses||[]).length)a.h=a.ses.reduce((x,y)=>x+sesH(y),0);
+const he=document.getElementById('ah'+tid+'-'+i);if(he)he.value=a.h;const pe=document.getElementById('ap'+tid+'-'+i);if(pe)pe.textContent=m(payOf(a));
+const se=document.getElementById('tsum'+tid);if(se){const tot=t.assign.reduce((x,y)=>x+payOf(y),0);se.innerHTML=`<b>${m(tot)}</b> <span class="mu">· ${m((+t.price||0)-tot)} left</span>`}save()}
+function asAdd(jid,tid,i){const j=J(jid),a=j.tasks.find(x=>x.id==tid).assign[i];a.ses=a.ses||[];const last=a.ses[a.ses.length-1];
+let d=j.date;if(last&&last.d){const x=new Date(last.d+'T12:00:00');x.setDate(x.getDate()+1);d=ld(x)}else if(/rig|setup|set-up/i.test(j.tasks.find(x=>x.id==tid).name||'')&&j.sDate)d=j.sDate;
+a.ses.push({d,s:last?last.s:'',e:last?last.e:''});if(a.ses.length==1&&+a.h&&!last){}render();asCalc(jid,tid,i)}
+function asSet(jid,tid,i,k,f,v){const a=J(jid).tasks.find(x=>x.id==tid).assign[i];a.ses[k][f]=v;asCalc(jid,tid,i)}
+function asDel(jid,tid,i,k){const a=J(jid).tasks.find(x=>x.id==tid).assign[i];a.ses.splice(k,1);if(!a.ses.length)delete a.ses;render();asCalc(jid,tid,i)}
+// ==== Calendar: which key date of an installation falls on this day ====
+function instKey(j,date){const k=[];if(j.date==date)k.push('Starts');if(j.endDate==date&&!j.finDate)k.push('Target finish');if(j.finDate==date)k.push('Completed');
+(j.ms||[]).forEach(x=>{if(x.done==date)k.push('✓ '+esc(x.name));else if(!x.done&&x.due==date)k.push(esc(x.name)+' due')});(j.sched||[]).forEach(x=>{if(!x.recv&&x.inv&&x.inv.due==date)k.push(esc(x.label)+' payment due')});return k.join(' · ')}
 
 // ==== When was it paid? One sheet for client payments, stage payments and crew payments ====
 function pdAsk(o){let d=today();if(o.edit){if(o.t=='job')d=J(o.j).pDate||d;if(o.t=='stage')d=J(o.j).sched.find(y=>y.id==o.sid).recv||d;if(o.t=='crew')d=(S.payments.find(p=>p.id==o.pid)||{}).date||d}V.pop={k:'pdate',...o,d};render()}
