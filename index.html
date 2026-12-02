@@ -512,7 +512,7 @@ else if(e.k=='ctedit'){t='Edit contact';f=contactForm(S.contacts.find(x=>x.id==e
 else if(e.k=='jedit'){t=e.isNew?'New job':'Edit job';f=jobForm(J(e.id))}
 else{t=e.isNew?'New task':'Edit task';f=taskForm(J(e.j),J(e.j).tasks.find(x=>x.id==e.t))}
 return`<div class="bd" onclick="closePop()"></div><div class="sheet"><div class="row" style="margin-bottom:8px"><b>${t}</b><span style="white-space:nowrap">${e.isNew?'<button class="x" onclick="closePop()">Cancel</button> ':''}${e.k=='jedit'?(e.isNew?`<button onclick="donePop();newJob()">Save &amp; new</button> `:(()=>{const sq=jobSeq(),q=sq.indexOf(e.id);return q>=0&&q<sq.length-1?`<button onclick="donePop();jobStep(1,1)">Save &amp; next ›</button> `:''})()):''}<button class="p" onclick="donePop()">${e.isNew?'Save':'✓ Done'}</button></span></div>${f}</div>`}
-function popup(){if(!V.pop)return'';if(['gedit','cedit','task','jedit','ctedit','line'].includes(V.pop.k))return editSheet(V.pop);const cl=V.pop.ret?"V.pop=V.pop.ret;render()":V.pop.t?"V.pop={k:'task',j:V.job,t:V.pop.t,isNew:V.pop.isNew};render()":"V.pop=null;render()";
+function popup(){if(!V.pop)return'';if(['gedit','cedit','task','jedit','ctedit','line'].includes(V.pop.k))return editSheet(V.pop);const cl=V.pop.ret?"V.pop=V.pop.ret;render()":V.pop.t&&V.pop.k!='pdate'?"V.pop={k:'task',j:V.job,t:V.pop.t,isNew:V.pop.isNew};render()":"V.pop=null;render()";
 const top=t=>`<div class="bd" onclick="${cl}"></div><div class="sheet"><div class="row" style="margin-bottom:4px"><b>${t}</b><button class="x" onclick="${cl}">✕</button></div>`;
 if(V.pop.k=='itemdel'){const o=V.pop,k=o.kind,it=(k=='gear'?G:C)(o.id),u=itemUse(k,o.id),nm=esc(it.name),what=k=='gear'?'equipment':'crew member',pays=k=='crew'?PA(o.id).length:0;
 const jl=u.js.slice().sort((a,b)=>a.date<b.date?1:-1).map(j=>`<div class="row" style="margin-bottom:3px"><span>${esc(jt(j))} <span class="mu">${fd(j.date)}</span></span><span class="chip">${isUp(j)?'Upcoming':'Completed'}</span></div>`).join('');
@@ -1680,7 +1680,7 @@ const chip=(l,v)=>`<button style="width:auto;font-size:13px;padding:6px 12px;bor
 return top(o.t=='crew'?'When did you pay?':o.edit?'Change payment date':'When was it paid?')+`<div class="mu" style="margin-bottom:10px">${what}</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${chip('Today',today())}${chip('Yesterday',hd(-1))}${chip('2 days ago',hd(-2))}</div>
 <label>Date</label><input type="date" id="pdIn" value="${o.d}" oninput="pdPick(this.value)" onchange="pdPick(this.value)">
-<button class="p" id="pdBtn" style="width:100%;margin-top:12px" onclick="pdPick(document.getElementById('pdIn').value);pdSave()">${o.edit?'Save date':o.t=='stage'?'Mark received '+fd(o.d):'Mark paid '+fd(o.d)}</button></div>`}
+<button class="p" id="pdBtn" style="width:100%;margin-top:12px" onclick="pdPick(document.getElementById('pdIn').value);pdSave()">${o.edit?'Save date':o.t=='stage'?'Mark received '+fd(o.d):'Mark paid '+fd(o.d)}</button><button style="width:100%;margin-top:8px" onclick="V.pop=null;render()">Cancel${o.edit?'':' · not paid'}</button></div>`}
 function pdPick(v,setIn){const o=V.pop;if(!o||o.k!='pdate')return;o.d=v||today();const b=document.getElementById('pdBtn'),i=document.getElementById('pdIn');if(setIn&&i)i.value=o.d;
 if(b)b.textContent=o.edit?'Save date':(o.t=='stage'?'Mark received ':'Mark paid ')+fd(o.d);document.querySelectorAll('[data-pd]').forEach(x=>x.classList.toggle('p',x.dataset.pd==o.d))}
 function pdSave(){const o=V.pop,d=o.d||today();V.pop=null;
