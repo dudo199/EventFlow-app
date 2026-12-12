@@ -1206,6 +1206,12 @@ sec('Money',[(()=>{const l=owedJobs(),t=l.reduce((a,j)=>a+owedAmt(j),0),o=l.some
 sec('Settings',[row("go('biz')",'Business details',BZ().name?'':'Set up',BZ().name?'':'var(--wa)'),row("V.pop={k:'bk'};render()",'Backup &amp; restore',bk,bkc),row("V.pop={k:'zimp'};render()",'Import from Zoho','')].concat(pm?[row("V.pop={k:'undomerge'};render()",'Undo last merge',new Date(pm.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))]:[]))}
 // ---- Zoho import ----
 let ZSNAP=null;
+const ZEX=/visage|tech\s*plus|tech\s*pro\b/i;
+const zMem=()=>S.zmem=S.zmem||{};
+function zRemember(j,v){(j.zno||[]).forEach(k=>{zMem()[zKey(k)]=v})}
+function zRecall(j){const M=zMem();for(const k of (j.zno||[])){const v=M[zKey(k)];if(v)return v}return null}
+function zTask(j){let t=j.tasks.find(x=>/operat/i.test(x.name||''))||j.tasks.find(x=>LAB.test(x.name||''));if(!t){t={id:nid(j.tasks),name:'Crew help',price:0,assign:[]};j.tasks.push(t)}return t}
+function zApply(j){const v=zRecall(j);if(!v)return;if(v.skip){j.zskip=1;return}delete j.zh;if(v.a&&v.a.length){const t=zTask(j);v.a.forEach(a=>{if(S.crew.some(p=>p.id==a.c))t.assign.push({...a})})}}
 const zKey=x=>String(x||'').trim().toUpperCase();
 function zHave(){const s=new Set();S.jobs.forEach(j=>[j.invNo,j.estNo,...(j.zno||[])].forEach(x=>{if(x)String(x).split(/[,\s]+/).forEach(y=>{if(y)s.add(zKey(y))})}));return s}
 function zClient(name){let c=matchClient(name||'');if(!c){c={id:nid(S.contacts),name:name||'Client',isCl:true,isVe:false,phone:'',email:'',notes:''};S.contacts.push(c)}return c}
@@ -1220,47 +1226,50 @@ if(d.mats)j.mats=d.mats.map((x,i)=>({id:i+1,name:x.name,q:+x.q||1,cost:0,price:+
 if(d.sched)j.sched=d.sched.map((x,i)=>({id:i+1,...JSON.parse(JSON.stringify(x))}));
 j.zop=(d.lines||[]).filter(l=>/operat/i.test(l.desc)).reduce((a,l)=>a+(+l.qty||0),0)||0;
 const dk=d.kind=='quote'?'quote':'invoice';j.docs={};j.docs[dk]={pdf:false,no:d.no,date:d.kind=='quote'?d.qDate:d.iDate,total:d.total,sub:d.sub,tax:r2((+d.total||0)-(+d.sub||0)),n:(d.lines||[]).length,lines:(d.lines||[]).map(l=>({desc:l.desc,qty:l.qty,rate:l.rate,amt:l.amt})),zoho:1};
+zApply(j);
 if(!inst&&j.date<today())['ldDone','dlvDone','supDone','sdDone','retDone','opsDone'].forEach(k=>j[k]=true);
 S.jobs.push(j);return j}
 function zRun(txt){let o;try{o=JSON.parse(txt)}catch(e){toast('That file is not a Zoho export from Claude.',4000);return}
 const L=Array.isArray(o)?o:o&&o.jobs;if(!Array.isArray(L)){toast('No jobs found in that file.',4000);return}
 const snap=JSON.stringify(S);
-const have=zHave(),res={add:0,inv:0,quo:0,ins:0,had:[],maybe:[]};
-L.forEach(d=>{if(!d||!d.no)return;const ks=(d.zno||[d.no,d.estNo]).filter(Boolean).map(zKey);if(ks.some(k=>have.has(k))){res.had.push(d.no);return}
+const rm=S.jobs.filter(j=>j.zno&&ZEX.test(j.client||''));if(rm.length){const ids=new Set(rm.map(j=>j.id));S.jobs=S.jobs.filter(j=>!ids.has(j.id))}
+const have=zHave(),res={add:0,inv:0,quo:0,ins:0,had:[],maybe:[],ex:0,rm:rm.length,mem:0};
+L.forEach(d=>{if(!d||!d.no)return;if(ZEX.test(d.client||'')){res.ex++;return}const ks=(d.zno||[d.no,d.estNo]).filter(Boolean).map(zKey);if(ks.some(k=>have.has(k))){res.had.push(d.no);return}
 const mb=zMaybe(d);if(mb){res.maybe.push({d,j:mb.id});return}
-zMake(d);ks.forEach(k=>have.add(k));res.add++;if(d.kind=='invoice')res.inv++;else if(d.kind=='quote')res.quo++;else res.ins++});
-if(res.add){ZSNAP=snap;try{localStorage.setItem('evtapp_preimport',snap)}catch(e){}}save();V.pop={k:'zimp',res};render()}
+const nj=zMake(d);if(!nj.zh)res.mem++;ks.forEach(k=>have.add(k));res.add++;if(d.kind=='invoice')res.inv++;else if(d.kind=='quote')res.quo++;else res.ins++});
+if(res.add||res.rm){ZSNAP=snap;try{localStorage.setItem('evtapp_preimport',snap)}catch(e){}}save();V.pop={k:'zimp',res};render()}
 function zFile(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>zRun(String(r.result||''));r.readAsText(f)}
 function zForce(i){const x=V.pop.res.maybe[i];if(!x||x.done)return;if(!V.pop.res.add){ZSNAP=JSON.stringify(S);try{localStorage.setItem('evtapp_preimport',ZSNAP)}catch(e){}}zMake(x.d);x.done=1;V.pop.res.add++;save();render()}
-function zUndo(){const t=ZSNAP||localStorage.getItem('evtapp_preimport');if(!t){toast('Nothing to undo.');return}S=JSON.parse(t);ZSNAP=null;try{localStorage.removeItem('evtapp_preimport')}catch(e){}save();V.pop=null;if(V.job&&!S.jobs.some(j=>j.id==V.job))V.job=null;render();toast('Import undone. Your data is back as it was.',4000)}
+function zUndo(){const t=ZSNAP||localStorage.getItem('evtapp_preimport');if(!t){toast('Nothing to undo.');return}const km=S.zmem,kc=S.crew;S=JSON.parse(t);S.zmem={...(S.zmem||{}),...(km||{})};(kc||[]).forEach(p=>{if(!S.crew.some(x=>x.id==p.id))S.crew.push(p)});ZSNAP=null;try{localStorage.removeItem('evtapp_preimport')}catch(e){}save();V.pop=null;if(V.job&&!S.jobs.some(j=>j.id==V.job))V.job=null;render();toast('Import undone. Crew you tagged is remembered and comes back when you import again.',4500)}
 function zimpSheet(){const r=V.pop.res;
 if(!r)return`<div class="mu" style="margin-bottom:10px">Pick the <b>eventflow-zoho-import.json</b> file Claude made from your Zoho Books. Each invoice and accepted quote becomes a job. Anything already in the app is skipped.</div>
 <input id="zfi" type="file" accept=".json,application/json,text/plain" style="display:none" onchange="zFile(this)"><button class="p" style="width:100%" onclick="document.getElementById('zfi').click()">Choose file</button>
 <details style="margin-top:12px"><summary class="mu">Or paste the file's text</summary><textarea id="zpt" rows="4" style="font:inherit;font-size:12px;width:100%;margin-top:6px;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx)"></textarea><button style="width:100%;margin-top:6px" onclick="zRun(document.getElementById('zpt').value)">Import</button></details></div>`;
 const q=zQueue().length,mb=r.maybe.filter(x=>!x.done);
-return`<div class="card" style="margin-bottom:8px"><b>${r.add} job${r.add==1?'':'s'} added</b><div class="mu">${[r.inv?r.inv+' from invoices':'',r.quo?r.quo+' from accepted quotes':'',r.ins?r.ins+' installation':''].filter(Boolean).join(' · ')||'Nothing new'}${r.had.length?' · '+r.had.length+' already in the app, skipped':''}</div></div>
+return`<div class="card" style="margin-bottom:8px"><b>${r.add} job${r.add==1?'':'s'} added</b><div class="mu">${[r.inv?r.inv+' from invoices':'',r.quo?r.quo+' from accepted quotes':'',r.ins?r.ins+' installation':''].filter(Boolean).join(' · ')||'Nothing new'}${r.had.length?' · '+r.had.length+' already in the app, skipped':''}</div>${r.mem?`<div class="mu" style="margin-top:4px">Crew you already tagged was put back on ${r.mem} job${r.mem==1?'':'s'}.</div>`:''}${r.ex||r.rm?`<div class="mu" style="margin-top:4px">Visage, TechPlus and Tech Pro left out${r.rm?' · '+r.rm+' removed from the earlier import':''}.</div>`:''}</div>
 ${mb.length?`<div class="mu" style="margin:10px 0 6px">These look like jobs you already have (same client and date). Not added:</div>${r.maybe.map((x,i)=>x.done?'':`<div class="card" style="padding:10px;margin-bottom:6px"><div class="row"><span><b>${esc(x.d.event||x.d.client)}</b><div class="mu">${esc(x.d.no)} · ${fd(x.d.date)} · matches “${esc(jt(J(x.j)))}”</div></span><button style="width:auto;padding:0 10px" onclick="zForce(${i})">Add anyway</button></div></div>`).join('')}`:''}
 ${q?`<button class="p" style="width:100%;margin-top:10px" onclick="zhOpen()">Who helped? Go through ${q} job${q==1?'':'s'}</button>`:''}
 <button style="width:100%;margin-top:8px" onclick="V.pop=null;go('jobs')">See jobs</button>
-${r.add?`<button style="width:100%;margin-top:8px;color:var(--bad)" onclick="zUndo()">Undo this import</button>`:''}</div>`}
-const zQueue=()=>S.jobs.filter(j=>j.zh).sort((a,b)=>a.date<b.date?1:-1);
+${r.add||r.rm?`<button style="width:100%;margin-top:8px;color:var(--bad)" onclick="zUndo()">Undo this import</button>`:''}</div>`}
+const zQueue=()=>S.jobs.filter(j=>j.zh).sort((a,b)=>(a.zskip?1:0)-(b.zskip?1:0)||(a.date<b.date?1:-1));
 function zhOpen(){const q=zQueue();if(!q.length){toast('Nothing left to go through.');V.pop=null;render();return}V.pop={k:'zhelp',q:q.map(j=>j.id),i:0,sel:{}};render()}
 function zhTog(cid){const o=V.pop,j=J(o.q[o.i]);if(o.sel[cid])delete o.sel[cid];else o.sel[cid]={v:j.zop||6,u:'h'};render()}
 function zhNew(){const el=document.getElementById('zhn'),v=(el&&el.value||'').trim();if(!v)return;let p=S.crew.find(x=>!x.arch&&norm(x.name)==norm(v));if(!p){p={id:nid(S.crew),name:v,canRig:true,canOp:true,rig:0,op:0,same:true};S.crew.push(p)}const o=V.pop,j=J(o.q[o.i]);o.sel[p.id]=o.sel[p.id]||{v:j.zop||6,u:'h'};save();render();toast(v+' added to your crew. Set their rates later in Crew.',3000)}
 function zhNext(){const o=V.pop;o.i++;o.sel={};if(o.i>=o.q.length){const left=zQueue().length;V.pop=null;render();toast(left?left+' still to go. Open it again from Home.':'All done. Your crew stats are up to date.',3500);return}render()}
 function zhSave(none){const o=V.pop,j=J(o.q[o.i]),ids=Object.keys(o.sel);
-if(!none&&ids.length){let t=j.tasks.find(x=>/operat/i.test(x.name||''))||j.tasks.find(x=>LAB.test(x.name||''));if(!t){t={id:nid(j.tasks),name:'Crew help',price:0,assign:[]};j.tasks.push(t)}
-ids.forEach(c=>{const p=C(+c),s=o.sel[c],v=+s.v||0;if(s.u=='e')t.assign.push({c:+c,role:'fix',amt:v});else t.assign.push({c:+c,role:/operat/i.test(t.name)&&cOp(p)?'op':cRig(p)?'rig':'op',h:v})})}
-delete j.zh;save();zhNext()}
+if(!none&&ids.length){const t=zTask(j);
+const add=[];ids.forEach(c=>{const p=C(+c),s=o.sel[c],v=+s.v||0,a=s.u=='e'?{c:+c,role:'fix',amt:v}:{c:+c,role:/operat/i.test(t.name)&&cOp(p)?'op':cRig(p)?'rig':'op',h:v};t.assign.push(a);add.push({...a})});zRemember(j,{a:add})}else zRemember(j,{none:1});
+delete j.zh;delete j.zskip;save();zhNext()}
+function zhSkip(){const o=V.pop,j=J(o.q[o.i]);j.zskip=1;zRemember(j,{skip:1});save();zhNext()}
 function zhelpSheet(){const o=V.pop,j=J(o.q[o.i]);if(!j)return'</div>';
 const ls=[...(j.lines||[]).map(l=>G(l.g).name),...(j.tasks||[]).map(t=>t.name)].filter(Boolean),cr=S.crew.filter(p=>!p.arch&&!p.me);
-return`<div class="mu" style="margin:-2px 0 10px">${o.i+1} of ${o.q.length} · newest first. Tap everyone who worked on this one.</div>
+return`<div class="mu" style="margin:-2px 0 10px">${o.i+1} of ${o.q.length}${j.zskip?' · skipped earlier':' · newest first'}. Tap everyone who worked on this one.</div>
 <div class="card" style="margin-bottom:10px"><b>${esc(j.event||j.client)}</b><div class="mu">${j.event?esc(j.client)+' · ':''}${fd(j.date)} · ${m(j.quote)}</div>${ls.length?`<div class="mu" style="margin-top:4px;font-size:12px">${esc(ls.slice(0,5).join(' · '))}${ls.length>5?' +'+(ls.length-5):''}</div>`:''}</div>
 <div style="display:flex;flex-wrap:wrap;gap:6px">${cr.map(p=>`<button style="width:auto;padding:8px 12px;${o.sel[p.id]?'background:var(--pri);color:#111;border-color:var(--pri)':''}" onclick="zhTog(${p.id})">${esc(p.name)}</button>`).join('')}</div>
 <div class="row" style="gap:6px;margin-top:8px"><input id="zhn" placeholder="Someone new? Type their name" style="flex:1" onkeydown="if(event.key=='Enter')zhNew()"><button style="width:auto;padding:0 14px" onclick="zhNew()">+ Add</button></div>
 ${Object.keys(o.sel).map(c=>{const s=o.sel[c];return`<div class="row" style="margin-top:8px;gap:8px"><span style="flex:1">${esc(C(+c).name)}</span><input type="number" inputmode="decimal" step="0.5" value="${s.v}" style="width:80px" oninput="V.pop.sel[${c}].v=this.value"><select style="width:auto" onchange="V.pop.sel[${c}].u=this.value"><option value="h" ${s.u=='h'?'selected':''}>hours</option><option value="e" ${s.u=='e'?'selected':''}>€ paid</option></select></div>`}).join('')}
 <button class="p" style="width:100%;margin-top:14px" ${Object.keys(o.sel).length?'':'disabled'} onclick="zhSave()">Save &amp; next</button>
-<div class="row" style="gap:8px;margin-top:8px"><button style="flex:1" onclick="zhSave(1)">Just me</button><button style="flex:1" onclick="zhNext()">Skip for now</button></div></div>`}
+<div class="row" style="gap:8px;margin-top:8px"><button style="flex:1" onclick="zhSave(1)">Just me</button><button style="flex:1" onclick="zhSkip()">Skip for now</button></div></div>`}
 // ---- duplicate detection & safe merge ----
 const dpKey=(k,a,b)=>k+':'+Math.min(a,b)+'-'+Math.max(a,b);
 const dpList=k=>k=='gear'?S.gear.filter(x=>!x.arch):k=='crew'?S.crew.filter(x=>!x.arch):k=='tt'?(S.taskTypes||[]):S.contacts;
