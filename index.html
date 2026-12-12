@@ -174,7 +174,7 @@ jobs:[
 {id:2,client:'Sample corporate',event:'Conference',date:d0(5),status:'Quoted',labour:200,lines:[{g:1,q:2},{g:3,q:8}],shifts:[{c:1,role:'op',h:5}]}]};
 let V={tab:'home',job:null,date:d0(5),edit:'',add:false,pop:null,del:null,selCrew:null,selTask:null,cf:'all',av:'cal',cm:'',ea:null,pf:false,gs:'type',gd:1,cs:'az',cd:1};
 try{const x=localStorage.getItem('evtapp');if(x)S=JSON.parse(x)}catch(e){}
-const APPV='1.67 · 12 Dec 2026';
+const APPV='1.68 · 12 Dec 2026';
 const save=()=>{try{localStorage.setItem('evtapp',JSON.stringify(S))}catch(e){}};
 S.jobs.forEach(j=>{if(j.quote==null){j.quote=j.lines.reduce((a,l)=>a+(S.gear.find(g=>g.id==l.g)||{rate:0}).rate*l.q,0)+(+j.labour||0);j.vat='excl';j.vatRate=18}});
 S.jobs.forEach(j=>{if(!j.tasks)j.tasks=(j.shifts&&j.shifts.length)?[{id:1,name:'Crew',price:0,assign:j.shifts.map(s=>({c:s.c,role:s.role,h:s.h}))}]:[]});
@@ -1195,7 +1195,8 @@ ${chk(c.isCl,`updq('contacts',${c.id},'isCl',this.checked)`,'Client')}${chk(c.is
 <div style="grid-column:1/-1">${chk(!!c.bal,`updq('contacts',${c.id},'bal',this.checked)`,'Settle through a balance sheet')}<div class="mu" style="font-size:12px;margin-top:2px">Friendly jobs for them go on the balance sheet instead of being invoiced. Add what you owe them and payments there too.</div></div>
 <div style="grid-column:1/-1"><label>Also crew</label><select onchange="updq('contacts',${c.id},'crew',+this.value||0)"><option value="0">Not crew</option>${S.crew.filter(p=>!p.me&&(!p.arch||p.id==c.crew)).map(p=>`<option value="${p.id}" ${c.crew==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><div class="mu" style="font-size:12px;margin-top:2px">Their unpaid crew pay shows on this balance sheet.</div></div></div>`}
 function crewOwe(p){return r2(S.jobs.reduce((a,j)=>isUp(j)?a:a+Math.max(0,owedBy(j,p.id)-paidBy(j,p.id)),0))}
-function pNet(c){let n=hasBal(c)?balOf(c):0;n+=owedJobs().filter(j=>jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+owedAmt(j),0);if(c.crew&&!hasBal(c))n-=crewOwe(C(c.crew));return r2(n)}
+const frOwed=j=>!j.friend||isUp(j)||j.status=='Paid'||j.status=='Meeting'||j.status=='Quoted'?0:hasSch(j)?schOwed(j):(+j.quote||0);
+function pNet(c){let n=hasBal(c)?balOf(c):0;n+=owedJobs().filter(j=>jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+owedAmt(j),0);n+=S.jobs.filter(j=>j.friend&&jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+frOwed(j),0);if(c.crew&&!hasBal(c))n-=crewOwe(C(c.crew));return r2(n)}
 function people(){const linked=new Set(S.contacts.map(c=>c.crew).filter(Boolean));
 return[...S.contacts.map(c=>({t:'c',id:c.id,c,name:c.name,cl:!!c.isCl,ve:!!c.isVe,cr:!!c.crew,net:pNet(c)})),...S.crew.filter(p=>!p.arch&&!p.me&&!linked.has(p.id)).map(p=>({t:'p',id:p.id,p,name:p.name,cl:false,ve:false,cr:true,net:-crewOwe(p)}))]}
 function qaPerson(v){if(V.cf=='crew')qaCrew(v);else qaContact(v)}
@@ -1213,7 +1214,7 @@ const info=[c.isCl?(js.length?js.length+' job'+(js.length>1?'s':'')+(inv.length?
 const ct=[c.phone,c.email].filter(Boolean).map(esc).join(' · '),open=V.cx==c.id;
 return`<div class="card" style="cursor:pointer" onclick="if(!event.target.closest('button,a'))cxTog(${c.id})"><div class="row"><span><b>${esc(c.name)}</b> ${c.isCl?'<span class="chip">client</span>':''} ${c.isVe?'<span class="chip">vendor</span>':''}${c.crew?' <span class="chip">crew</span>':''}</span>${btns('ctedit',c.id,'')}</div><div class="mu">${info}</div>${netLine(x)}${ct?`<div class="mu">${ct}</div>`:''}${c.notes?`<div class="mu">${esc(c.notes)}</div>`:''}${open?cxLinks(c)+(c.crew&&C(c.crew)?`<button style="width:100%;margin-top:8px" onclick="event.stopPropagation();V.pop={k:'cview',id:${c.crew}};render()">Crew details &amp; pay ›</button>`:''):''}</div>`};
 const list=P.map(card).join('')||`<div class="mu">${srt=='owesme'?'Nobody owes you anything here.':srt=='iowe'?'You don’t owe anyone here.':'Nothing here yet. Tap + to add one.'}</div>`;
-const sum=srt!='az'&&P.length?`<div class="card" style="text-align:center;margin-bottom:10px"><div class="mu">${srt=='owesme'?'Total owed to you':'Total you owe'}</div><div style="font-size:26px;font-weight:700;color:${srt=='owesme'?'var(--ok)':'var(--wa)'}">${m(Math.abs(tot))}</div><div class="mu" style="font-size:12px">${P.length} ${P.length==1?'person':'people'} · unpaid invoices, balance sheets and crew pay</div></div>`:'';
+const sum=srt!='az'&&P.length?`<div class="card" style="text-align:center;margin-bottom:10px"><div class="mu">${srt=='owesme'?'Total owed to you':'Total you owe'}</div><div style="font-size:26px;font-weight:700;color:${srt=='owesme'?'var(--ok)':'var(--wa)'}">${m(Math.abs(tot))}</div><div class="mu" style="font-size:12px">${P.length} ${P.length==1?'person':'people'} · unpaid invoices, unpaid friendly jobs, balance sheets and crew pay</div></div>`:'';
 const ph=f=='crew'?'Add crew member…':f=='vendor'?'Add vendor…':'Add client…',more=f=='crew'?"go('crew');V.add=true;render()":`V.pop={k:'cnew',cl:V.cf!='vendor',ve:V.cf=='vendor'};render()`;
 return hdr('Contacts','Search name, phone, email…','',quickAdd('qk',ph,'qaPerson',more),'qk')+`<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">${tabs}</div><div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">${sorts}</div>`+(Q()&&!P.length?noMatch():'')+(f=='crew'?dupBanner('crew'):dupBanner('contact'))+sum+list}
 V.st=V.st||'over';V.yr=V.yr||'all';
