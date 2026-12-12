@@ -174,6 +174,7 @@ jobs:[
 {id:2,client:'Sample corporate',event:'Conference',date:d0(5),status:'Quoted',labour:200,lines:[{g:1,q:2},{g:3,q:8}],shifts:[{c:1,role:'op',h:5}]}]};
 let V={tab:'home',job:null,date:d0(5),edit:'',add:false,pop:null,del:null,selCrew:null,selTask:null,cf:'all',av:'cal',cm:'',ea:null,pf:false,gs:'type',gd:1,cs:'az',cd:1};
 try{const x=localStorage.getItem('evtapp');if(x)S=JSON.parse(x)}catch(e){}
+const APPV='1.58 · 12 Dec 2026';
 const save=()=>{try{localStorage.setItem('evtapp',JSON.stringify(S))}catch(e){}};
 S.jobs.forEach(j=>{if(j.quote==null){j.quote=j.lines.reduce((a,l)=>a+(S.gear.find(g=>g.id==l.g)||{rate:0}).rate*l.q,0)+(+j.labour||0);j.vat='excl';j.vatRate=18}});
 S.jobs.forEach(j=>{if(!j.tasks)j.tasks=(j.shifts&&j.shifts.length)?[{id:1,name:'Crew',price:0,assign:j.shifts.map(s=>({c:s.c,role:s.role,h:s.h}))}]:[]});
@@ -1203,7 +1204,7 @@ return`<h1>Menu</h1>`+
 sec('People & places',[row("go('crew')",'Crew',S.crew.filter(x=>!x.arch).length),row("go('venues')",'Venues',(S.venues||[]).length),row("go('contacts')",'Clients & vendors',S.contacts.length)],'var(--cr)')+
 sec('Library',[row("go('gear')",'Gear',S.gear.filter(x=>!x.arch).length),row("go('tasks')",'Task list',(S.taskTypes||[]).length+' types'),row("go('prept')",'Checklists',''),(()=>{const o=TD().filter(t=>!t.done),od=o.filter(t=>t.due&&t.due<today()).length;return row("go('todo')",'To-do list',o.length?o.length+' open'+(od?' · '+od+' overdue':''):'All done',od?'var(--bad)':'')})()],'var(--c-sound)')+
 sec('Money',[(()=>{const l=owedJobs(),t=l.reduce((a,j)=>a+owedAmt(j),0),o=l.some(isOd);return row("V.pop={k:'owed'};render()",'Owed to you',l.length?m(t):'Nothing unpaid',o?'var(--bad)':'')})(),row("go('pay')",'Payments',owed>0.004?'You owe '+m(owed):'All settled',owed>0.004?'var(--wa)':''),(()=>{const r=monthReport(lastMonth());return row("V.rm=lastMonth();go('report')",'Monthly report',r.toInv.length?r.toInv.length+' to invoice':'Up to date',r.toInv.length?'var(--wa)':'')})(),row("go('profit')",'Stats','')],'var(--ok)')+
-sec('Settings',[row("go('biz')",'Business details',BZ().name?'':'Set up',BZ().name?'':'var(--wa)'),row("V.pop={k:'bk'};render()",'Backup &amp; restore',bk,bkc),row("V.pop={k:'zimp'};render()",'Import from Zoho','')].concat(pm?[row("V.pop={k:'undomerge'};render()",'Undo last merge',new Date(pm.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))]:[]))}
+sec('Settings',[row("go('biz')",'Business details',BZ().name?'':'Set up',BZ().name?'':'var(--wa)'),row("V.pop={k:'bk'};render()",'Backup &amp; restore',bk,bkc),row("V.pop={k:'zimp'};render()",'Import from Zoho','')].concat(pm?[row("V.pop={k:'undomerge'};render()",'Undo last merge',new Date(pm.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))]:[]))+`<div class="mu" style="text-align:center;margin:18px 0 6px;font-size:12px">EventFlow v${APPV}</div>`}
 // ---- Zoho import ----
 let ZSNAP=null;
 const ZEX=/visage|tech\s*plus|tech\s*pro\b/i;
