@@ -174,7 +174,7 @@ jobs:[
 {id:2,client:'Sample corporate',event:'Conference',date:d0(5),status:'Quoted',labour:200,lines:[{g:1,q:2},{g:3,q:8}],shifts:[{c:1,role:'op',h:5}]}]};
 let V={tab:'home',job:null,date:d0(5),edit:'',add:false,pop:null,del:null,selCrew:null,selTask:null,cf:'all',av:'cal',cm:'',ea:null,pf:false,gs:'type',gd:1,cs:'az',cd:1};
 try{const x=localStorage.getItem('evtapp');if(x)S=JSON.parse(x)}catch(e){}
-const APPV='1.68 · 12 Dec 2026';
+const APPV='1.69 · 12 Dec 2026';
 const save=()=>{try{localStorage.setItem('evtapp',JSON.stringify(S))}catch(e){}};
 S.jobs.forEach(j=>{if(j.quote==null){j.quote=j.lines.reduce((a,l)=>a+(S.gear.find(g=>g.id==l.g)||{rate:0}).rate*l.q,0)+(+j.labour||0);j.vat='excl';j.vatRate=18}});
 S.jobs.forEach(j=>{if(!j.tasks)j.tasks=(j.shifts&&j.shifts.length)?[{id:1,name:'Crew',price:0,assign:j.shifts.map(s=>({c:s.c,role:s.role,h:s.h}))}]:[]});
@@ -1196,7 +1196,7 @@ ${chk(c.isCl,`updq('contacts',${c.id},'isCl',this.checked)`,'Client')}${chk(c.is
 <div style="grid-column:1/-1"><label>Also crew</label><select onchange="updq('contacts',${c.id},'crew',+this.value||0)"><option value="0">Not crew</option>${S.crew.filter(p=>!p.me&&(!p.arch||p.id==c.crew)).map(p=>`<option value="${p.id}" ${c.crew==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><div class="mu" style="font-size:12px;margin-top:2px">Their unpaid crew pay shows on this balance sheet.</div></div></div>`}
 function crewOwe(p){return r2(S.jobs.reduce((a,j)=>isUp(j)?a:a+Math.max(0,owedBy(j,p.id)-paidBy(j,p.id)),0))}
 const frOwed=j=>!j.friend||isUp(j)||j.status=='Paid'||j.status=='Meeting'||j.status=='Quoted'?0:hasSch(j)?schOwed(j):(+j.quote||0);
-function pNet(c){let n=hasBal(c)?balOf(c):0;n+=owedJobs().filter(j=>jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+owedAmt(j),0);n+=S.jobs.filter(j=>j.friend&&jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+frOwed(j),0);if(c.crew&&!hasBal(c))n-=crewOwe(C(c.crew));return r2(n)}
+function pNet(c){let n=hasBal(c)?balOf(c):0;n+=owedJobs().filter(j=>jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+owedAmt(j),0);if(c.crew&&!hasBal(c))n-=crewOwe(C(c.crew));return r2(n)}
 function people(){const linked=new Set(S.contacts.map(c=>c.crew).filter(Boolean));
 return[...S.contacts.map(c=>({t:'c',id:c.id,c,name:c.name,cl:!!c.isCl,ve:!!c.isVe,cr:!!c.crew,net:pNet(c)})),...S.crew.filter(p=>!p.arch&&!p.me&&!linked.has(p.id)).map(p=>({t:'p',id:p.id,p,name:p.name,cl:false,ve:false,cr:true,net:-crewOwe(p)}))]}
 function qaPerson(v){if(V.cf=='crew')qaCrew(v);else qaContact(v)}
@@ -1654,11 +1654,11 @@ ISS().forEach(x=>{if(x.k=='invoice'&&x.no==d.no&&x.j==jid&&!x.void)x.void=today(
 delete j.docs.invoice;idb().then(db=>{try{db.transaction('f','readwrite').objectStore('f').delete(jid+':invoice')}catch(e){}}).catch(()=>{});
 j.invNo='';delete j.iDate;delete j.due;delete j.pDate;if(j.status=='Invoiced'||j.status=='Paid')j.status='Delivered';V.pop=null;render();toast('Invoice '+d.no+' voided.')}
 // ---- owed to you ----
-const owedAmt=j=>hasSch(j)?schOwed(j):(j.status=='Invoiced'?jobTot(j):0);
-const owedJobs=()=>S.jobs.filter(j=>!j.friend&&owedAmt(j)>0.004).sort((a,b)=>(a.due||a.iDate||a.date)<(b.due||b.iDate||b.date)?-1:1);
+const owedAmt=j=>j.friend?(balC(j)?0:frOwed(j)):hasSch(j)?schOwed(j):(j.status=='Invoiced'?jobTot(j):0);
+const owedJobs=()=>S.jobs.filter(j=>owedAmt(j)>0.004).sort((a,b)=>(a.due||a.iDate||a.date)<(b.due||b.iDate||b.date)?-1:1);
 const jobTot=j=>{const c=calc(j);return c.rev+c.vatAmt};
-function owedSheet(){const l=owedJobs();return`<div class="big" style="margin:4px 0 2px">${m(l.reduce((a,j)=>a+owedAmt(j),0))}</div><div class="mu" style="margin-bottom:10px">${l.length} unpaid invoice${l.length==1?'':'s'}, VAT included</div>`+
-(l.map(j=>`<div class="card" style="cursor:pointer;margin-bottom:6px" onclick="go('jobs',${j.id})"><div class="row"><span><b>${esc(jt(j))}</b><div class="mu">${j.event?esc(j.client)+' · ':''}${hasSch(j)?(j.sched||[]).filter(x=>x.inv&&!x.recv).map(x=>esc(x.label)+' '+esc(x.inv.no)+zBtn(x.inv.no,j)).join(', '):j.invNo?esc(j.invNo)+zBtn(j.invNo,j):'no number'}</div></span><b>${m(owedAmt(j))}</b></div><div class="mu" style="${isOd(j)?'color:var(--bad)':''}">${isOd(j)?odDays(j)+' day'+(odDays(j)==1?'':'s')+' overdue':j.due?'Due '+dLong(j.due):j.iDate?'Invoiced '+dLong(j.iDate):''}</div></div>`).join('')||'<div class="mu">Nothing is waiting to be paid.</div>')+'</div>'}
+function owedSheet(){const l=owedJobs();return`<div class="big" style="margin:4px 0 2px">${m(l.reduce((a,j)=>a+owedAmt(j),0))}</div><div class="mu" style="margin-bottom:10px">${l.filter(j=>!j.friend).length} unpaid invoice${l.filter(j=>!j.friend).length==1?'':'s'}, VAT included${l.some(j=>j.friend)?' · '+l.filter(j=>j.friend).length+' unpaid friendly job'+(l.filter(j=>j.friend).length==1?'':'s')+' (no invoice)':''}</div>`+
+(l.map(j=>`<div class="card" style="cursor:pointer;margin-bottom:6px" onclick="go('jobs',${j.id})"><div class="row"><span><b>${esc(jt(j))}</b><div class="mu">${j.event?esc(j.client)+' · ':''}${hasSch(j)?(j.sched||[]).filter(x=>x.inv&&!x.recv).map(x=>esc(x.label)+' '+esc(x.inv.no)+zBtn(x.inv.no,j)).join(', '):j.friend?'<span class="chip">Friendly</span> no invoice':j.invNo?esc(j.invNo)+zBtn(j.invNo,j):'no number'}</div></span><b>${m(owedAmt(j))}</b></div><div class="mu" style="${isOd(j)?'color:var(--bad)':''}">${isOd(j)?odDays(j)+' day'+(odDays(j)==1?'':'s')+' overdue':j.friend?'Event '+dLong(j.date):j.due?'Due '+dLong(j.due):j.iDate?'Invoiced '+dLong(j.iDate):''}</div></div>`).join('')||'<div class="mu">Nothing is waiting to be paid.</div>')+'</div>'}
 // ---- business details ----
 function bset(k,v){const b=BZ();b[k]=v;if(k=='qStart')b.qStartY=today().slice(0,4);if(k=='iStart')b.iStartY=today().slice(0,4);save()}
 function bizLogo(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,600/im.width,300/im.height),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);let u=c.toDataURL('image/png');
@@ -1814,7 +1814,7 @@ const S1=[
 {k:'sd',ph:2,l:B?'Collected':'Set-down',done:sd,sub:B?(j.rDate?fd(j.rDate)+(j.rTime?' '+j.rTime:''):'No collection date yet'):(j.sdDate||j.sdTime?fd(ld2(sdAt(j)))+' '+hm(sdAt(j)):'Straight after the event')+(!B&&sdNames(j).length?' · '+esc(sdNames(j).join(', ')):''),chips:B?[['sdOk','Confirmed']]:[['sdPl','Planned'],['sdOk','Confirmed with venue']]},
 {k:'ret',ph:2,l:'Gear returned',done:ret,sub:[(()=>{const A=awayOpen().filter(x=>x.j.id==j.id);return A.length?'<span style="color:var(--wa)">Not all in store: '+A.map(x=>x.q+' × '+esc(G(x.g).name)+(x.to&&J(x.to)?' → '+esc(jt(J(x.to))):' at '+esc(x.loc||'?'))).join(', ')+'</span>':''})(),outL.length?(outLeft?outLeft+' outsourced item'+(outLeft==1?'':'s')+' to go back to suppliers':'Suppliers done'):(j.away||[]).length?'':'Back in store'].filter(Boolean).join(' · '),link:(j.lines||[]).some(l=>!isOut(l))?[(j.away||[]).length?'Change where gear went':'Some gear went elsewhere',`V.pop={k:'away',j:${j.id}};render()`]:null,linkAlways:1},
 ...(F?[]:[{k:'inv',ph:2,l:'Invoiced',done:si>=4||(hasSch(j)&&(j.sched||[]).every(x=>x.inv||x.recv)),sub:j.invNo?'No. '+esc(j.invNo)+(j.iDate?' · '+fd(j.iDate):''):si>=4&&j.iDate?fd(j.iDate):'',link:si<4&&!(j.docs||{}).invoice?['Create invoice',`mkOpen(${j.id},'invoice')`]:null},
-{k:'paid',ph:2,l:'Paid',done:j.status=='Paid',sub:j.status=='Paid'?(j.pDate?fd(j.pDate):''):isOd(j)?'<span style="color:var(--bad)">Overdue</span>':''}])];
+{k:'paid',ph:2,l:'Paid',done:j.status=='Paid',sub:j.status=='Paid'?(j.pDate?fd(j.pDate):''):isOd(j)?'<span style="color:var(--bad)">Overdue</span>':''}]),...(F?[{k:'paid',ph:2,l:'Paid',done:j.status=='Paid'||!!balC(j),sub:j.status=='Paid'?(j.pDate?fd(j.pDate):''):isOd(j)?'<span style="color:var(--bad)">Overdue</span>':balC(j)?'On '+esc(balC(j).name)+'’s balance sheet':'Friendly · no invoice'}]:[])];
 const nx=S1.find(x=>!x.done),ph=!nx?3:live?1:nx.ph;return{steps:S1,next:nx,ph,live}}
 const ld2=d=>ld(d);
 const jrPh=j=>isInst(j)?(j.status=='Paid'?3:isUp(j)?(j.date<=today()&&stgIx(j)>=2?1:0):2):jrn(j).ph;
@@ -1830,7 +1830,7 @@ else if(k=='ops'){j.opsDone=on}
 else if(k=='sd'){j.sdDone=on;if(on&&si<3)stageTo(j,'Delivered')}
 else if(k=='ret'){j.retDone=on;if(on)(j.lines||[]).forEach(l=>{if(isOut(l))l.ret=true})}
 else if(k=='inv'){if(on){if(si<4)stageTo(j,'Invoiced')}else if(si>=4)j.status='Delivered'}
-else if(k=='paid'){if(!on){j.status='Invoiced';delete j.pDate}}});
+else if(k=='paid'){if(!on){j.status=j.friend?'Delivered':'Invoiced';delete j.pDate}}});
 const s2=jrn(J(id)).steps.find(x=>x.k==k);toast((s2.done?'✓ ':'')+s2.l+(s2.done?' done.':' un-ticked.'),5000,undoFn())}
 function undoFn(){const L=withUndo.last;return()=>{if(!L)return;const i=S.jobs.findIndex(x=>x.id==L.id);if(i>=0)S.jobs[i]=L.snap;render();toast('Undone.',1500)}}
 function jrChip(id,f){const j=J(id);j[f]=!j[f];render()}
