@@ -174,7 +174,7 @@ jobs:[
 {id:2,client:'Sample corporate',event:'Conference',date:d0(5),status:'Quoted',labour:200,lines:[{g:1,q:2},{g:3,q:8}],shifts:[{c:1,role:'op',h:5}]}]};
 let V={tab:'home',job:null,date:d0(5),edit:'',add:false,pop:null,del:null,selCrew:null,selTask:null,cf:'all',av:'cal',cm:'',ea:null,pf:false,gs:'type',gd:1,cs:'az',cd:1};
 try{const x=localStorage.getItem('evtapp');if(x)S=JSON.parse(x)}catch(e){}
-const APPV='1.73 · 13 Dec 2026';
+const APPV='1.74 · 13 Dec 2026';
 const save=()=>{try{localStorage.setItem('evtapp',JSON.stringify(S))}catch(e){}};
 S.jobs.forEach(j=>{if(j.quote==null){j.quote=j.lines.reduce((a,l)=>a+(S.gear.find(g=>g.id==l.g)||{rate:0}).rate*l.q,0)+(+j.labour||0);j.vat='excl';j.vatRate=18}});
 S.jobs.forEach(j=>{if(!j.tasks)j.tasks=(j.shifts&&j.shifts.length)?[{id:1,name:'Crew',price:0,assign:j.shifts.map(s=>({c:s.c,role:s.role,h:s.h}))}]:[]});
@@ -1033,8 +1033,8 @@ function roleOpts(cid){const p=C(cid);return(cRig(p)?'<option value="rig">Riggin
 function roleSel(cid){return'<option value="">Role</option>'+(cid?roleOpts(cid).replace('<option','<option selected'):'')+'<option value="fix">Fixed amount</option>'}
 function crewSame(id,b){const p=C(id);p.same=b;if(b)p.op=p.rig;render()}
 const chk=(on,fn,label)=>`<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" style="width:auto" ${on?'checked':''} onchange="${fn}">${label}</label>`;
-function crewForm(p){const r=cRig(p),o=cOp(p),sm=r&&o&&cSame(p);
-return`<div class="f" style="grid-template-columns:1fr 1fr"><div style="grid-column:1/-1"><label>Name</label><input value="${esc(p.name)}" onchange="updq('crew',${p.id},'name',this.value)"></div>
+function crewForm(p,nn){const r=cRig(p),o=cOp(p),sm=r&&o&&cSame(p);
+return`<div class="f" style="grid-template-columns:1fr 1fr">${nn?'':`<div style="grid-column:1/-1"><label>Name</label><input value="${esc(p.name)}" onchange="updq('crew',${p.id},'name',this.value)"></div>`}
 ${chk(r,`upd('crew',${p.id},'canRig',this.checked)`,'Rigging')}${chk(o,`upd('crew',${p.id},'canOp',this.checked)`,'Operating')}
 ${r&&o?`<div style="grid-column:1/-1">${chk(sm,`crewSame(${p.id},this.checked)`,'Same rate for both')}</div>`:''}
 ${sm?`<div style="grid-column:1/-1"><label>Rate €/h</label><input type="number" value="${p.rig}" onchange="crewRateQ(${p.id},this.value)"></div>`:`${r?`<div><label>Rigging €/h</label><input type="number" value="${p.rig}" onchange="updq('crew',${p.id},'rig',this.value)"></div>`:''}${o?`<div><label>Operating €/h</label><input type="number" value="${p.op}" onchange="updq('crew',${p.id},'op',this.value)"></div>`:''}`}</div>`}
@@ -1199,7 +1199,7 @@ ${chk(c.isCl,`updq('contacts',${c.id},'isCl',this.checked)`,'Client')}${chk(c.is
 <div style="grid-column:1/-1"><label>VAT number</label><input value="${esc(c.vat||'')}" onchange="updq('contacts',${c.id},'vat',this.value.trim())"></div>
 <div style="grid-column:1/-1"><label>Notes</label><input value="${esc(c.notes||'')}" onchange="updq('contacts',${c.id},'notes',this.value)"></div>
 <div style="grid-column:1/-1">${chk(!!c.bal,`updq('contacts',${c.id},'bal',this.checked)`,'Settle through a balance sheet')}<div class="mu" style="font-size:12px;margin-top:2px">Friendly jobs for them go on the balance sheet instead of being invoiced. Add what you owe them and payments there too.</div></div>
-<div style="grid-column:1/-1"><label>Also crew</label><select onchange="updq('contacts',${c.id},'crew',+this.value||0)"><option value="0">Not crew</option>${S.crew.filter(p=>!p.me&&(!p.arch||p.id==c.crew)).map(p=>`<option value="${p.id}" ${c.crew==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><div class="mu" style="font-size:12px;margin-top:2px">Their unpaid crew pay shows on this balance sheet.</div></div></div>`}
+<div style="grid-column:1/-1"><label>Also crew</label><select onchange="upd('contacts',${c.id},'crew',+this.value||0)"><option value="0">Not crew</option>${S.crew.filter(p=>!p.me&&(!p.arch||p.id==c.crew)).map(p=>`<option value="${p.id}" ${c.crew==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><div class="mu" style="font-size:12px;margin-top:2px">Their unpaid crew pay shows on this balance sheet.</div></div>${(()=>{const p=c.crew&&S.crew.find(x=>x.id==c.crew);return p?`<div style="grid-column:1/-1;margin-top:6px"><b style="font-size:14px">Crew roles &amp; wages</b>${crewForm(p,1)}</div>`:''})()}</div>`}
 function crewOwe(p){return r2(S.jobs.reduce((a,j)=>isUp(j)?a:a+Math.max(0,owedBy(j,p.id)-paidBy(j,p.id)),0))}
 const frOwed=j=>!j.friend||isUp(j)||j.status=='Paid'||j.status=='Meeting'||j.status=='Quoted'?0:hasSch(j)?schOwed(j):(+j.quote||0);
 function pNet(c){let n=hasBal(c)?balOf(c):0;n+=owedJobs().filter(j=>jobMatches(j,c)&&!onBal(j,c)).reduce((a,j)=>a+owedAmt(j),0);if(c.crew&&!hasBal(c))n-=crewOwe(C(c.crew));return r2(n)}
