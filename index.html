@@ -174,7 +174,7 @@ jobs:[
 {id:2,client:'Sample corporate',event:'Conference',date:d0(5),status:'Quoted',labour:200,lines:[{g:1,q:2},{g:3,q:8}],shifts:[{c:1,role:'op',h:5}]}]};
 let V={tab:'home',job:null,date:d0(5),edit:'',add:false,pop:null,del:null,selCrew:null,selTask:null,cf:'all',av:'cal',cm:'',ea:null,pf:false,gs:'type',gd:1,cs:'az',cd:1};
 try{const x=localStorage.getItem('evtapp');if(x)S=JSON.parse(x)}catch(e){}
-const APPV='1.72 · 13 Dec 2026';
+const APPV='1.73 · 13 Dec 2026';
 const save=()=>{try{localStorage.setItem('evtapp',JSON.stringify(S))}catch(e){}};
 S.jobs.forEach(j=>{if(j.quote==null){j.quote=j.lines.reduce((a,l)=>a+(S.gear.find(g=>g.id==l.g)||{rate:0}).rate*l.q,0)+(+j.labour||0);j.vat='excl';j.vatRate=18}});
 S.jobs.forEach(j=>{if(!j.tasks)j.tasks=(j.shifts&&j.shifts.length)?[{id:1,name:'Crew',price:0,assign:j.shifts.map(s=>({c:s.c,role:s.role,h:s.h}))}]:[]});
@@ -1303,7 +1303,8 @@ return res}
 // ---- Zoho links ----
 const ZORG='20083639775',ZDOM='https://books.zoho.eu/app/';
 function zUrl(no,j){no=String(no||'').trim();if(!no)return'';const id=j&&j.zid&&j.zid[no.toUpperCase()];return ZDOM+ZORG+'#/'+(/^(EST|QT)/i.test(no)?'quotes':'invoices')+(id?'/'+id:'?search_text='+encodeURIComponent(no))}
-function zBtn(no,j){const u=zUrl(no,j);return u?`<a href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px;font-weight:500;color:var(--pri);text-decoration:none;white-space:nowrap;margin-left:6px">Zoho ↗</a>`:''}
+function zCopy(no){try{navigator.clipboard.writeText(no)}catch(e){}toast(no+' copied: paste it into Zoho search',3500)}
+function zBtn(no,j){const u=zUrl(no,j);return u?`<a href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation();zCopy('${String(no).trim().replace(/'/g,'')}')" style="font-size:12px;font-weight:500;color:var(--pri);text-decoration:none;white-space:nowrap;margin-left:6px">Zoho ↗</a>`:''}
 // ---- Zoho import ----
 let ZSNAP=null;
 const ZEX=/visage|tech\s*plus|tech\s*pro\b/i;
