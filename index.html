@@ -185,7 +185,7 @@ jobs:[
 {id:2,client:'Sample corporate',event:'Conference',date:d0(5),status:'Quoted',labour:200,lines:[{g:1,q:2},{g:3,q:8}],shifts:[{c:1,role:'op',h:5}]}]};
 let V={tab:'home',job:null,date:d0(5),edit:'',add:false,pop:null,del:null,selCrew:null,selTask:null,cf:'all',cm:'',ea:null,pf:false,gs:'type',gd:1,cs:'az',cd:1};
 try{const x=localStorage.getItem('evtapp');if(x)S=JSON.parse(x)}catch(e){}
-const APPV='2.1 · 29 Dec 2026';
+const APPV='2.1.1 · 29 Dec 2026';
 const save=()=>{try{localStorage.setItem('evtapp',JSON.stringify(S))}catch(e){}};
 S.jobs.forEach(j=>{if(j.quote==null){j.quote=j.lines.reduce((a,l)=>a+(S.gear.find(g=>g.id==l.g)||{rate:0}).rate*l.q,0)+(+j.labour||0);j.vat='excl';j.vatRate=18}});
 S.jobs.forEach(j=>{if(!j.tasks)j.tasks=(j.shifts&&j.shifts.length)?[{id:1,name:'Crew',price:0,assign:j.shifts.map(s=>({c:s.c,role:s.role,h:s.h}))}]:[]});
@@ -307,7 +307,7 @@ function swTapE(k,id){if(SW.moved){SW.moved=false;return}if(SW.open){closeSw();r
 function dupItem(kind,id){const arr=S[kind],o=arr.find(x=>x.id==id),c=JSON.parse(JSON.stringify(o));c.id=nid(arr);c.name=o.name+' (copy)';arr.push(c);SW.open=null;V.pop={k:kind=='gear'?'gedit':kind=='taskTypes'?'ttedit':'cedit',id:c.id};render()}
 function swTap(id){if(SW.moved){SW.moved=false;return}if(SW.open){closeSw();return}go('jobs',id)}
 function closeSw(){if(SW.open){const p=SW.open.parentNode;SW.open.style.transform='';SW.open=null;setTimeout(()=>p.classList.remove('on'),220)}}
-function dupJob(id){const o=J(id),j=JSON.parse(JSON.stringify(o));j.id=nid(S.jobs);j.event=(o.event||o.client)+' (copy)';delete j.estNo;delete j.invNo;delete j.docs;delete j.pays;delete j.qDate;delete j.iDate;delete j.due;delete j.pDate;j.lines.forEach(l=>{delete l.ret});['ldDone','dlvDone','supDone','supDoneAt','supPl','supOk','sdDone','sdPl','sdOk','retDone','opsDone','pre','prep','finDate','msAt','sdTask'].forEach(k=>delete j[k]);(j.ms||[]).forEach(x=>{delete x.done});(j.sched||[]).forEach(x=>{delete x.inv;delete x.recv});if(stgIx(j)>2)j.status='Confirmed';j.created=today();S.jobs.push(j);SW.open=null;go('jobs',j.id);V.pop={k:'jedit',id:j.id,isNew:true};render()}
+function dupJob(id){const o=J(id),j=JSON.parse(JSON.stringify(o));j.id=nid(S.jobs);j.event=(o.event||o.client)+' (copy)';delete j.estNo;delete j.invNo;delete j.docs;delete j.pays;delete j.qDate;delete j.iDate;delete j.due;delete j.pDate;j.lines.forEach(l=>{delete l.ret});['ldDone','dlvDone','supDone','supDoneAt','supPl','supOk','sdDone','sdNo','sdPl','sdOk','retDone','opsDone','pre','prep','finDate','msAt','sdTask'].forEach(k=>delete j[k]);(j.ms||[]).forEach(x=>{delete x.done});(j.sched||[]).forEach(x=>{delete x.inv;delete x.recv});if(stgIx(j)>2)j.status='Confirmed';j.created=today();S.jobs.push(j);SW.open=null;go('jobs',j.id);V.pop={k:'jedit',id:j.id,isNew:true};render()}
 function swStart(e,x,y){if(e.target.closest&&e.target.closest('.swa'))return;const c=e.target.closest&&e.target.closest('.sw .card');if(!c){closeSw();return}if(SW.open&&SW.open!==c)closeSw();SW.x=x;SW.y=y;SW.el=c;SW.dx=0;SW.dir='';SW.moved=false;c.style.transition='none'}
 function swMove(x,y){if(!SW.el)return;const dx=x-SW.x,dy=y-SW.y;if(!SW.dir&&(Math.abs(dx)>8||Math.abs(dy)>8))SW.dir=Math.abs(dx)>Math.abs(dy)?'h':'v';if(SW.dir!='h')return;SW.moved=true;SW.el.parentNode.classList.add('on');const base=SW.open===SW.el?-160:0;SW.dx=Math.max(-160,Math.min(0,base+dx));SW.el.style.transform='translateX('+SW.dx+'px)'}
 function swEnd(){const c=SW.el;if(!c)return;c.style.transition='';if(SW.dir=='h'){if(SW.dx<-60){c.style.transform='translateX(-160px)';SW.open=c}else{c.style.transform='';const p=c.parentNode;setTimeout(()=>p.classList.remove('on'),220);if(SW.open===c)SW.open=null}}SW.el=null;setTimeout(()=>{SW.moved=false},350)}
@@ -934,7 +934,7 @@ const dueList=()=>{const t=today(),tm=hd(1),out=[];S.jobs.filter(j=>counts(j)).f
 if(isInst(j))return;
 const B=isBk(j),sd=j.sDate||(B?j.date:'');
 if(!j.supDone){if(sd==t)out.push({w:0,k:'setup',j,when:'today',time:j.sTime||(B?j.time:'')});else if(sd==tm)out.push({w:1,k:'setup',j,when:'tomorrow',time:j.sTime||(B?j.time:'')});}
-const live=!['Delivered','Invoiced','Paid'].includes(j.status);
+const live=!['Delivered','Invoiced','Paid'].includes(j.status)||(j.status=='Delivered'&&j.sdDone===false);
 const ended=!B&&jobEnd(j)<new Date(),outL=longDone(j)?[]:(j.lines||[]).filter(l=>isOut(l)&&!l.ret);
 if(outL.length&&(j.sdDone||ended||(B&&j.rDate&&j.rDate<t)))out.push({w:-0.9,k:'return',j,when:dBetween(j.date,t),items:outL});
 if(live&&(j.supDone||ended)&&!j.sdDone){if(B){const rd=j.rDate||'';if(rd==t)out.push({w:0,k:'collect',j,when:'today',time:j.rTime});else if(rd==tm)out.push({w:1,k:'collect',j,when:'tomorrow',time:j.rTime});else out.push({w:-1,k:'ongoing',j,when:rd?(rd<t?'collection was '+dBetween(rd,t)+' day'+(dBetween(rd,t)==1?'':'s')+' ago':'collect '+fd(rd)):'collection date not set',time:''})}
@@ -1976,7 +1976,8 @@ const longDone=j=>!isInst(j)&&(stgIx(j)>=(j.friend?5:4)||frSettled(j))&&jobEnd(j
 function jrn(j){const B=isBk(j),F=j.friend,si=stgIx(j),now=new Date(),ended=jobEnd(j)<now||!!j.opsDone,live=isLive(j)&&!j.opsDone;
 const outL=(j.lines||[]).filter(l=>isOut(l)),outLeft=outL.filter(l=>!l.ret).length;
 // Once the event is over the earlier steps must have happened, and a job invoiced or settled over 30 days after the event is not chased for gear.
-const sd=!!j.sdDone||(si>=3&&ended),ret=(!!j.retDone&&!outLeft)||longDone(j),su=!!j.supDone||sd||ended,dl=!!j.dlvDone||su,ld=!!j.ldDone||dl;
+// sdDone===false means it was un-ticked by hand, so the status no longer ticks it again.
+const sd=!!j.sdDone||(si>=3&&ended&&!(j.sdDone===false&&(si==3||j.sdNo))),ret=(!!j.retDone&&!outLeft)||longDone(j),su=!!j.supDone||sd||ended,dl=!!j.dlvDone||su,ld=!!j.ldDone||dl;
 const S1=[
 {k:'meet',ph:0,l:'Meeting',done:si>=1,sub:j.status=='Meeting'?'Tick when you have met and are quoting':''},
 {k:'quote',ph:0,l:'Quote',done:si>=2,sub:si>=2?'Accepted'+(j.qDate?' · sent '+fd(j.qDate):''):j.status=='Quoted'?'Sent · waiting for the client':'Not sent yet',link:si<2?['Create quote',`mkOpen(${j.id},'quote')`]:null},
@@ -2000,11 +2001,12 @@ else if(k=='load'){j.ldDone=on;if(!on){j.dlvDone=false}}
 else if(k=='dlv'){if(isBk(j)){j.supDone=on;if(on)j.supDoneAt=today()}else{j.dlvDone=on;if(on)j.ldDone=true}}
 else if(k=='setup'){j.supDone=on;if(on){j.supDoneAt=today();j.dlvDone=true;j.ldDone=true}}
 else if(k=='ops'){j.opsDone=on}
-else if(k=='sd'){j.sdDone=on;if(on&&si<3)stageTo(j,'Delivered')}
-else if(k=='ret'){j.retDone=on;if(on)(j.lines||[]).forEach(l=>{if(isOut(l))l.ret=true})}
+else if(k=='sd'){j.sdDone=on;if(on)delete j.sdNo;else j.sdNo=true;if(on&&si<3)stageTo(j,'Delivered');if(!on&&si==3)j.status='Confirmed'}
+else if(k=='ret'){j.retDone=on;(j.lines||[]).forEach(l=>{if(isOut(l))l.ret=on})}
 else if(k=='inv'){if(on){if(si<4)stageTo(j,'Invoiced')}else if(si>=4)j.status='Delivered'}
 else if(k=='paid'){if(!on){j.status=j.friend?'Delivered':'Invoiced';delete j.pDate;delete j.pdb;if(balC(j))j.npd=true}}});
-const s2=jrn(J(id)).steps.find(x=>x.k==k);toast((s2.done?'✓ ':'')+s2.l+(s2.done?' done.':' un-ticked.'),5000,undoFn())}
+const S2=jrn(J(id)).steps,s2=S2.find(x=>x.k==k);if(!on&&s2.done){const lt=S2.slice(S2.indexOf(s2)+1).find(x=>x.done&&['dlv','setup','sd'].includes(x.k));toast(s2.l+' stays ticked because '+(lt&&k!='ret'?lt.l+' is ticked. Un-tick that first.':k=='ret'?'this job closed over 30 days ago.':'the job is already over.'),5000);return}
+toast((s2.done?'✓ ':'')+s2.l+(s2.done?' done.':' un-ticked.'),5000,undoFn())}
 function undoFn(){const L=withUndo.last;return()=>{if(!L)return;const i=S.jobs.findIndex(x=>x.id==L.id);if(i>=0)S.jobs[i]=L.snap;render();toast('Undone.',1500)}}
 function jrChip(id,f){const j=J(id);j[f]=!j[f];render()}
 function journeyHtml(j){const J0=jrn(j),sel=V.jph&&V.jph[j.id]!=null?V.jph[j.id]:Math.min(2,J0.ph);
